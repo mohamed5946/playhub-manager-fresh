@@ -50,10 +50,17 @@ jobs:
           name: PlayHubManager-Windows-Release
           path: build/windows/x64/runner/Release
       # Real screenshots from the running program (best effort: never fails the build).
-      # Run 46935494237 proved SendKeys alone never reaches the app (AppActivate
-      # does not focus the window on the runner): all 6 shots showed the empty
-      # setup form. Fields are therefore focused with real mouse clicks first
-      # (coords measured from the 1024x768 capture of that run).
+      # Run 46955541303 proved the old fixed coordinates were 1px off: the submit
+      # button spans y=576..620 in the 1024x768 capture, so the click at y=575 hit
+      # the card background and setup never completed (shots 02-06 all show setup).
+      # This version therefore (a) sets the display to 1280x720 first so the
+      # 1280x720 window is fully visible, (b) maximizes the window into the work
+      # area so the bottom nav bar is not hidden behind the taskbar, and (c) measures
+      # the real window/client rect at runtime and clicks relative to the measured
+      # client center, using offsets measured from the run 46955541303 captures (the
+      # setup card is Centered, so card center == client center; fields/button
+      # offsets from it are fixed by the layout: pw -69, confirm -3, price +153,
+      # submit +217).
       - name: Install, launch and screenshot (best effort)
         if: always()
         continue-on-error: true
@@ -71,8 +78,55 @@ jobs:
             [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+            [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
+            [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
+            [DllImport("user32.dll")] public static extern bool EnumDisplaySettings(string deviceName, int modeNum, ref DEVMODE devMode);
+            [DllImport("user32.dll")] public static extern int ChangeDisplaySettings(ref DEVMODE devMode, int dwFlags);
+            public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            public struct POINT { public int X; public int Y; }
+            [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+            public struct DEVMODE {
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+              public short dmSpecVersion; public short dmDriverVersion; public short dmSize; public short dmDriverExtra; public int dmFields;
+              public int dmPositionX; public int dmPositionY; public int dmDisplayOrientation; public int dmDisplayFixedOutput;
+              public short dmColor; public short dmDuplex; public short dmYResolution; public short dmTTOption; public short dmCollate;
+              [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+              public short dmLogPixels; public int dmBitsPerPel; public int dmPelsWidth; public int dmPelsHeight; public int dmDisplayFlags; public int dmDisplayFrequency;
+              public int dmICMMethod; public int dmICMIntent; public int dmMediaType; public int dmDitherType; public int dmReserved1; public int dmReserved2; public int dmPanningWidth; public int dmPanningHeight;
+            }
           }
           "@
+          # --- Display: 1280x720 (best effort) ---
+          try {
+            $b0 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            Write-Host "Display before: $($b0.Width)x$($b0.Height)"
+            $dm = New-Object -TypeName 'Win32+DEVMODE'
+            $dm.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($dm)
+            if ([Win32]::EnumDisplaySettings($null, -1, [ref]$dm)) {
+              Write-Host "Current mode: $($dm.dmPelsWidth)x$($dm.dmPelsHeight) $($dm.dmBitsPerPel)bpp @ $($dm.dmDisplayFrequency)Hz"
+              $dm.dmPelsWidth = 1280; $dm.dmPelsHeight = 720; $dm.dmBitsPerPel = 32
+              $dm.dmFields = 0x40000 -bor 0x80000 -bor 0x100000
+              $rc = [Win32]::ChangeDisplaySettings([ref]$dm, 0)
+              Write-Host "ChangeDisplaySettings -> $rc (0=OK)"
+              if ($rc -ne 0) {
+                $dm.dmFields = 0x80000 -bor 0x100000
+                $rc2 = [Win32]::ChangeDisplaySettings([ref]$dm, 0)
+                Write-Host "ChangeDisplaySettings retry (no bpp) -> $rc2"
+              }
+              Start-Sleep -Seconds 2
+            } else { Write-Host 'EnumDisplaySettings FAILED' }
+          } catch { Write-Host "Display change FAILED: $_" }
+          try {
+            $b1 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            if ($b1.Width -ne 1280) {
+              Write-Host 'Trying Set-DisplayResolution fallback...'
+              Set-DisplayResolution -Width 1280 -Height 720 -Force -ErrorAction Stop
+              Start-Sleep -Seconds 2
+            }
+          } catch { Write-Host "Set-DisplayResolution FAILED: $_" }
+          $b2 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Host "Display after: $($b2.Width)x$($b2.Height)"
           function Shot([string]$name) {
             try {
               $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -81,11 +135,12 @@ jobs:
               $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
               $bmp.Save("$PWD\screenshots\$name", [System.Drawing.Imaging.ImageFormat]::Png)
               $g.Dispose(); $bmp.Dispose()
-              Write-Host "screenshot saved: $name"
+              Write-Host "screenshot saved: $name ($($b.Width)x$($b.Height))"
             } catch { Write-Host "screenshot FAILED ($name): $_" }
           }
           function ClickAt([int]$x, [int]$y) {
             try {
+              Write-Host "Click $x,$y"
               [Win32]::SetCursorPos($x, $y) | Out-Null
               Start-Sleep -Milliseconds 150
               [Win32]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
@@ -104,7 +159,25 @@ jobs:
               $r = [Win32]::SetForegroundWindow($pr.MainWindowHandle)
               Write-Host "SetForegroundWindow: $r handle=$($pr.MainWindowHandle)"
               Start-Sleep -Seconds 1
+              # Maximize into the work area so the bottom nav bar is not hidden behind the taskbar.
+              [Win32]::ShowWindow($pr.MainWindowHandle, 3) | Out-Null
+              Start-Sleep -Seconds 2
             } else { Write-Host 'WARN: no MainWindowHandle' }
+          }
+          function ClientGeom([IntPtr]$h) {
+            if ($h -eq 0) { Write-Host 'ClientGeom: no handle, using fallback 1280x720'; return @{ cl=0; ct=0; cw=1280; ch=720; cx=640; cy=360 } }
+            $wr = New-Object -TypeName 'Win32+RECT'
+            $cr = New-Object -TypeName 'Win32+RECT'
+            $pt = New-Object -TypeName 'Win32+POINT'
+            $ok1 = [Win32]::GetWindowRect($h, [ref]$wr)
+            $ok2 = [Win32]::GetClientRect($h, [ref]$cr)
+            $pt.X = $cr.Left; $pt.Y = $cr.Top
+            $ok3 = [Win32]::ClientToScreen($h, [ref]$pt)
+            if (-not ($ok1 -and $ok2 -and $ok3)) { Write-Host "ClientGeom WARN ok=$ok1,$ok2,$ok3, using fallback"; return @{ cl=0; ct=0; cw=1280; ch=720; cx=640; cy=360 } }
+            $w = $cr.Right - $cr.Left; $hh = $cr.Bottom - $cr.Top
+            $cx = $pt.X + [int]($w / 2); $cy = $pt.Y + [int]($hh / 2)
+            Write-Host "window=($($wr.Left),$($wr.Top))-($($wr.Right),$($wr.Bottom)) client=($($pt.X),$($pt.Y)) ${w}x$hh center=($cx,$cy)"
+            return @{ cl=$pt.X; ct=$pt.Y; cw=$w; ch=$hh; cx=$cx; cy=$cy }
           }
           $setup = "$PWD\installer\output\PlayHubManager-Setup.exe"
           if (-not (Test-Path $setup)) { Write-Host 'NO SETUP EXE - skipping screenshots'; exit 0 }
@@ -118,28 +191,38 @@ jobs:
           $proc = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 12
           Activate $proc
+          $g = ClientGeom $proc.MainWindowHandle
+          $cx = $g.cx; $cy = $g.cy; $cl = $g.cl; $ct = $g.ct; $cw = $g.cw
           Shot '01-admin-setup.png'
-          ClickAt 512 310; Keys 'AdminPass123'
-          ClickAt 512 385; Keys 'AdminPass123'
-          ClickAt 512 520; Keys '60'
+          ClickAt $cx ($cy - 69); Keys 'AdminPass123'
+          ClickAt $cx ($cy - 3); Keys 'AdminPass123'
+          ClickAt $cx ($cy + 153); Keys '60'
           Shot '01b-setup-filled.png'
-          ClickAt 512 575
-          Start-Sleep -Seconds 8
+          ClickAt $cx ($cy + 217)
+          Start-Sleep -Seconds 10
           Shot '02-dashboard.png'
-          # Window is focused now (mouse clicks), so Tab navigation works for Products/Settings.
-          Keys '{TAB}'
-          Keys '{ENTER}'
+          # Partition detail: tap card 1 once (starts a session), again (opens the sheet).
+          ClickAt ($cl + 170) ($ct + 338)
+          Start-Sleep -Seconds 3
+          ClickAt ($cl + 170) ($ct + 338)
+          Start-Sleep -Seconds 3
+          Shot '07-partition-detail.png'
+          # Dismiss the sheet via the scrim (top area, above the sheet).
+          ClickAt $cx ($ct + 100)
+          Start-Sleep -Seconds 2
+          # Products: AppBar actions are RTL, so from the left: Logout, Settings, Products.
+          ClickAt ($cl + 124) ($ct + 28)
           Start-Sleep -Seconds 4
           Shot '03-products.png'
-          # Back to dashboard: AppBar back arrow, top-right in RTL (from shot 03).
-          ClickAt 1005 68
+          # Back to dashboard: AppBar back arrow, top-right in RTL.
+          ClickAt ($cl + $cw - 28) ($ct + 28)
           Start-Sleep -Seconds 2
-          # Settings gear icon, top-left in the AppBar (from shot 02).
-          ClickAt 75 68
+          # Settings gear icon, 2nd AppBar action from the left.
+          ClickAt ($cl + 76) ($ct + 28)
           Start-Sleep -Seconds 2
           Shot '04a-settings-gate.png'
-          ClickAt 512 370; Keys 'AdminPass123'
-          ClickAt 455 445
+          ClickAt $cx ($cy - 40); Keys 'AdminPass123'
+          Keys '{TAB}'; Keys '{TAB}'; Keys '{ENTER}'
           Start-Sleep -Seconds 4
           Shot '04-settings.png'
           try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
@@ -148,12 +231,13 @@ jobs:
           $proc2 = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 10
           Activate $proc2
+          $g2 = ClientGeom $proc2.MainWindowHandle
+          $cx = $g2.cx; $cy = $g2.cy
           Shot '05-login.png'
-          ClickAt 512 370; Keys 'admin'
-          ClickAt 512 440; Keys 'AdminPass123'
+          ClickAt $cx ($cy - 2); Keys 'admin'
+          Keys '{TAB}'; Keys 'AdminPass123'
           Shot '05b-login-filled.png'
-          Keys '{TAB}'
-          Keys '{ENTER}'
+          Keys '{TAB}'; Keys '{ENTER}'
           Start-Sleep -Seconds 6
           Shot '06-dashboard-after-login.png'
           try { Stop-Process -Id $proc2.Id -Force -ErrorAction SilentlyContinue } catch {}
