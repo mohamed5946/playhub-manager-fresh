@@ -131,18 +131,15 @@ jobs:
           Keys '{ENTER}'
           Start-Sleep -Seconds 4
           Shot '03-products.png'
-          Keys '{TAB}'
-          Keys '{ENTER}'
+          # Back to dashboard: AppBar back arrow, top-right in RTL (from shot 03).
+          ClickAt 1005 68
           Start-Sleep -Seconds 2
-          Keys '{TAB}'
-          Keys '{TAB}'
-          Keys '{ENTER}'
+          # Settings gear icon, top-left in the AppBar (from shot 02).
+          ClickAt 75 68
           Start-Sleep -Seconds 2
-          Keys '{TAB}'
-          Keys 'AdminPass123'
-          Keys '{TAB}'
-          Keys '{TAB}'
-          Keys '{ENTER}'
+          Shot '04a-settings-gate.png'
+          ClickAt 512 370; Keys 'AdminPass123'
+          ClickAt 455 445
           Start-Sleep -Seconds 4
           Shot '04-settings.png'
           try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
