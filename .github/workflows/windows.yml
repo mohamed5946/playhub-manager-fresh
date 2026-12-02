@@ -120,7 +120,7 @@ jobs:
           Activate $proc
           Shot '01-admin-setup.png'
           ClickAt 512 310; Keys 'AdminPass123'
-          ClickAt 512 362; Keys 'AdminPass123'
+          ClickAt 512 385; Keys 'AdminPass123'
           ClickAt 512 520; Keys '60'
           Shot '01b-setup-filled.png'
           ClickAt 512 575
@@ -155,7 +155,8 @@ jobs:
           ClickAt 512 370; Keys 'admin'
           ClickAt 512 440; Keys 'AdminPass123'
           Shot '05b-login-filled.png'
-          ClickAt 512 510
+          Keys '{TAB}'
+          Keys '{ENTER}'
           Start-Sleep -Seconds 6
           Shot '06-dashboard-after-login.png'
           try { Stop-Process -Id $proc2.Id -Force -ErrorAction SilentlyContinue } catch {}
