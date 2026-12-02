@@ -20,5 +20,5 @@ class _SetupScreenState extends State<SetupScreen> {
   const SizedBox(height:12),TextField(controller:price,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'سعر الساعة الأساسي (ج.م)')), 
   if(error!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(error!,style:const TextStyle(color:Colors.redAccent))),const SizedBox(height:18),
   FilledButton(onPressed:busy?null:save,child:Text(busy?'جارٍ الحفظ...':'إنشاء محلي وبدء التشغيل')),
- ])))));
+ ]))))));
 }

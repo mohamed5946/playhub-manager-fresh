@@ -15,5 +15,5 @@ Future<void> change() async {if(n.text!=c.text){setState(()=>error='كلمتا �
  else...[TextField(controller:n,obscureText:true,decoration:const InputDecoration(labelText:'كلمة المرور الجديدة')),const SizedBox(height:12),TextField(controller:c,obscureText:true,decoration:const InputDecoration(labelText:'تأكيد كلمة المرور'))],
  if(error!=null)Padding(padding:const EdgeInsets.only(top:10),child:Text(error!,style:const TextStyle(color:Colors.redAccent))),const SizedBox(height:18),
  FilledButton(onPressed:busy?null:pending==null?login:change,child:Text(busy?'...':pending==null?'دخول':'حفظ كلمة المرور')),
- ])))));
+ ]))))));
 }

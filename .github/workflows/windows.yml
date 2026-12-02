@@ -19,6 +19,9 @@ jobs:
         run: flutter config --enable-windows-desktop
       - name: Generate fresh Windows runner files
         run: flutter create --platforms=windows --project-name playhub_manager .
+      - name: Remove generated placeholder test (references non-existent MyApp)
+        shell: pwsh
+        run: Remove-Item test/widget_test.dart -ErrorAction SilentlyContinue
       - name: Resolve packages
         run: flutter pub get
       - name: Analyze
