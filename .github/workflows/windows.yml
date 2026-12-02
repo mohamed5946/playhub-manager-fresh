@@ -50,8 +50,10 @@ jobs:
           name: PlayHubManager-Windows-Release
           path: build/windows/x64/runner/Release
       # Real screenshots from the running program (best effort: never fails the build).
-      # Drives the actual installed app with SendKeys: setup form -> dashboard ->
-      # products -> settings gate -> relaunch -> login -> dashboard again.
+      # Run 46935494237 proved SendKeys alone never reaches the app (AppActivate
+      # does not focus the window on the runner): all 6 shots showed the empty
+      # setup form. Fields are therefore focused with real mouse clicks first
+      # (coords measured from the 1024x768 capture of that run).
       - name: Install, launch and screenshot (best effort)
         if: always()
         continue-on-error: true
@@ -61,6 +63,16 @@ jobs:
           New-Item -ItemType Directory -Force -Path screenshots | Out-Null
           Add-Type -AssemblyName System.Windows.Forms
           Add-Type -AssemblyName System.Drawing
+          Add-Type @"
+          using System;
+          using System.Runtime.InteropServices;
+          public static class Win32 {
+            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+            [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint dwFlags, uint dx, uint dy, uint dwData, UIntPtr dwExtraInfo);
+          }
+          "@
           function Shot([string]$name) {
             try {
               $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -72,8 +84,27 @@ jobs:
               Write-Host "screenshot saved: $name"
             } catch { Write-Host "screenshot FAILED ($name): $_" }
           }
+          function ClickAt([int]$x, [int]$y) {
+            try {
+              [Win32]::SetCursorPos($x, $y) | Out-Null
+              Start-Sleep -Milliseconds 150
+              [Win32]::mouse_event(0x0002, 0, 0, 0, [UIntPtr]::Zero)
+              Start-Sleep -Milliseconds 120
+              [Win32]::mouse_event(0x0004, 0, 0, 0, [UIntPtr]::Zero)
+              Start-Sleep -Milliseconds 350
+            } catch { Write-Host "Click FAILED ($x,$y): $_" }
+          }
           function Keys([string]$s) {
             try { [System.Windows.Forms.SendKeys]::SendWait($s); Start-Sleep -Milliseconds 400 } catch { Write-Host "SendKeys FAILED ($s): $_" }
+          }
+          function Activate([System.Diagnostics.Process]$pr) {
+            for ($i=0; $i -lt 20 -and $pr.MainWindowHandle -eq 0; $i++) { Start-Sleep -Milliseconds 500; $pr.Refresh() }
+            if ($pr.MainWindowHandle -ne 0) {
+              [Win32]::ShowWindow($pr.MainWindowHandle, 9) | Out-Null
+              $r = [Win32]::SetForegroundWindow($pr.MainWindowHandle)
+              Write-Host "SetForegroundWindow: $r handle=$($pr.MainWindowHandle)"
+              Start-Sleep -Seconds 1
+            } else { Write-Host 'WARN: no MainWindowHandle' }
           }
           $setup = "$PWD\installer\output\PlayHubManager-Setup.exe"
           if (-not (Test-Path $setup)) { Write-Host 'NO SETUP EXE - skipping screenshots'; exit 0 }
@@ -83,30 +114,23 @@ jobs:
           Write-Host "Installed exe exists: $(Test-Path $exe)"
           Write-Host "Desktop icon exists: $(Test-Path "$env:PUBLIC\Desktop\PlayHub Manager.lnk")"
           if (-not (Test-Path $exe)) { Write-Host 'INSTALL FAILED - exe not found'; exit 0 }
-          $shell = New-Object -ComObject WScript.Shell
           # Launch 1: first run -> Admin setup screen.
           $proc = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 12
-          try { $shell.AppActivate($proc.Id) | Out-Null } catch {}
+          Activate $proc
           Shot '01-admin-setup.png'
-          # Setup form field order: admin password, confirm, partition count (prefilled 4), base price, submit button.
-          Keys '{TAB}'
-          Keys 'AdminPass123'
-          Keys '{TAB}'
-          Keys 'AdminPass123'
-          Keys '{TAB}'
-          Keys '{TAB}'
-          Keys '60'
-          Keys '{TAB}'
-          Keys '{ENTER}'
+          ClickAt 512 310; Keys 'AdminPass123'
+          ClickAt 512 362; Keys 'AdminPass123'
+          ClickAt 512 520; Keys '60'
+          Shot '01b-setup-filled.png'
+          ClickAt 512 575
           Start-Sleep -Seconds 8
           Shot '02-dashboard.png'
-          # Best effort: Products screen (first Tab stop in the AppBar, admin role).
+          # Window is focused now (mouse clicks), so Tab navigation works for Products/Settings.
           Keys '{TAB}'
           Keys '{ENTER}'
           Start-Sleep -Seconds 4
           Shot '03-products.png'
-          # Best effort: back to dashboard, then Settings via the admin-password gate.
           Keys '{TAB}'
           Keys '{ENTER}'
           Start-Sleep -Seconds 2
@@ -126,15 +150,12 @@ jobs:
           # Launch 2: relaunch -> login screen (proves the admin users row works after restart).
           $proc2 = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 10
-          try { $shell.AppActivate($proc2.Id) | Out-Null } catch {}
+          Activate $proc2
           Shot '05-login.png'
-          # Login form field order: username, password, login button.
-          Keys '{TAB}'
-          Keys 'admin'
-          Keys '{TAB}'
-          Keys 'AdminPass123'
-          Keys '{TAB}'
-          Keys '{ENTER}'
+          ClickAt 512 370; Keys 'admin'
+          ClickAt 512 440; Keys 'AdminPass123'
+          Shot '05b-login-filled.png'
+          ClickAt 512 510
           Start-Sleep -Seconds 6
           Shot '06-dashboard-after-login.png'
           try { Stop-Process -Id $proc2.Id -Force -ErrorAction SilentlyContinue } catch {}
