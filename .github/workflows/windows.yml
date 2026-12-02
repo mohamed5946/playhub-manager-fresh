@@ -98,33 +98,38 @@ jobs:
           }
           "@
           # --- Display: 1280x720 (best effort) ---
+          # Set-DisplayResolution is the primary path (worked in run 46957689429);
+          # ChangeDisplaySettings via P/Invoke is the fallback (EnumDisplaySettings
+          # failed on the runner in that run).
           try {
             $b0 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
             Write-Host "Display before: $($b0.Width)x$($b0.Height)"
-            $dm = New-Object -TypeName 'Win32+DEVMODE'
-            $dm.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($dm)
-            if ([Win32]::EnumDisplaySettings($null, -1, [ref]$dm)) {
-              Write-Host "Current mode: $($dm.dmPelsWidth)x$($dm.dmPelsHeight) $($dm.dmBitsPerPel)bpp @ $($dm.dmDisplayFrequency)Hz"
-              $dm.dmPelsWidth = 1280; $dm.dmPelsHeight = 720; $dm.dmBitsPerPel = 32
-              $dm.dmFields = 0x40000 -bor 0x80000 -bor 0x100000
-              $rc = [Win32]::ChangeDisplaySettings([ref]$dm, 0)
-              Write-Host "ChangeDisplaySettings -> $rc (0=OK)"
-              if ($rc -ne 0) {
-                $dm.dmFields = 0x80000 -bor 0x100000
-                $rc2 = [Win32]::ChangeDisplaySettings([ref]$dm, 0)
-                Write-Host "ChangeDisplaySettings retry (no bpp) -> $rc2"
-              }
-              Start-Sleep -Seconds 2
-            } else { Write-Host 'EnumDisplaySettings FAILED' }
-          } catch { Write-Host "Display change FAILED: $_" }
-          try {
-            $b1 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            if ($b1.Width -ne 1280) {
-              Write-Host 'Trying Set-DisplayResolution fallback...'
+            if ($b0.Width -ne 1280) {
               Set-DisplayResolution -Width 1280 -Height 720 -Force -ErrorAction Stop
               Start-Sleep -Seconds 2
             }
           } catch { Write-Host "Set-DisplayResolution FAILED: $_" }
+          try {
+            $b1 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            if ($b1.Width -ne 1280) {
+              Write-Host 'Trying ChangeDisplaySettings fallback...'
+              $dm = New-Object -TypeName 'Win32+DEVMODE'
+              $dm.dmSize = [System.Runtime.InteropServices.Marshal]::SizeOf($dm)
+              if ([Win32]::EnumDisplaySettings($null, -1, [ref]$dm)) {
+                Write-Host "Current mode: $($dm.dmPelsWidth)x$($dm.dmPelsHeight) $($dm.dmBitsPerPel)bpp @ $($dm.dmDisplayFrequency)Hz"
+                $dm.dmPelsWidth = 1280; $dm.dmPelsHeight = 720; $dm.dmBitsPerPel = 32
+                $dm.dmFields = 0x40000 -bor 0x80000 -bor 0x100000
+                $rc = [Win32]::ChangeDisplaySettings([ref]$dm, 0)
+                Write-Host "ChangeDisplaySettings -> $rc (0=OK)"
+                if ($rc -ne 0) {
+                  $dm.dmFields = 0x80000 -bor 0x100000
+                  $rc2 = [Win32]::ChangeDisplaySettings([ref]$dm, 0)
+                  Write-Host "ChangeDisplaySettings retry (no bpp) -> $rc2"
+                }
+                Start-Sleep -Seconds 2
+              } else { Write-Host 'EnumDisplaySettings FAILED' }
+            }
+          } catch { Write-Host "Display change FAILED: $_" }
           $b2 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           Write-Host "Display after: $($b2.Width)x$($b2.Height)"
           function Shot([string]$name) {
@@ -192,7 +197,7 @@ jobs:
           Start-Sleep -Seconds 12
           Activate $proc
           $g = ClientGeom $proc.MainWindowHandle
-          $cx = $g.cx; $cy = $g.cy; $cl = $g.cl; $ct = $g.ct; $cw = $g.cw
+          $cx = $g.cx; $cy = $g.cy; $cl = $g.cl; $ct = $g.ct; $cw = $g.cw; $ch = $g.ch
           Shot '01-admin-setup.png'
           ClickAt $cx ($cy - 69); Keys 'AdminPass123'
           ClickAt $cx ($cy - 3); Keys 'AdminPass123'
@@ -207,22 +212,30 @@ jobs:
           ClickAt ($cl + 170) ($ct + 338)
           Start-Sleep -Seconds 3
           Shot '07-partition-detail.png'
-          # Dismiss the sheet via the scrim (top area, above the sheet).
+          # Add-from-menu: 2nd button in the sheet's bottom row (measured in run 46957689429).
+          ClickAt ($cx - 36) ($ct + $ch - 45)
+          Start-Sleep -Seconds 3
+          Shot '08-menu.png'
+          # Dismiss the menu sheet, then the session sheet (scrim clicks, top area).
           ClickAt $cx ($ct + 100)
           Start-Sleep -Seconds 2
-          # Products: AppBar actions are RTL, so from the left: Logout, Settings, Products.
-          ClickAt ($cl + 124) ($ct + 28)
+          ClickAt $cx ($ct + 100)
+          Start-Sleep -Seconds 2
+          # Products: AppBar actions are RTL, from the left: Logout (cl+20),
+          # Settings (cl+60), Products (cl+100) — centers measured in run 46957689429.
+          ClickAt ($cl + 100) ($ct + 28)
           Start-Sleep -Seconds 4
           Shot '03-products.png'
           # Back to dashboard: AppBar back arrow, top-right in RTL.
           ClickAt ($cl + $cw - 28) ($ct + 28)
           Start-Sleep -Seconds 2
-          # Settings gear icon, 2nd AppBar action from the left.
-          ClickAt ($cl + 76) ($ct + 28)
+          # Settings gear icon, 2nd AppBar action from the left (center cl+60).
+          ClickAt ($cl + 60) ($ct + 28)
           Start-Sleep -Seconds 2
           Shot '04a-settings-gate.png'
-          ClickAt $cx ($cy - 40); Keys 'AdminPass123'
-          Keys '{TAB}'; Keys '{TAB}'; Keys '{ENTER}'
+          # Gate dialog: field center (cx, cy-11), فتح button (cx-58, cy+59) — measured.
+          ClickAt $cx ($cy - 11); Keys 'AdminPass123'
+          ClickAt ($cx - 58) ($cy + 59)
           Start-Sleep -Seconds 4
           Shot '04-settings.png'
           try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
