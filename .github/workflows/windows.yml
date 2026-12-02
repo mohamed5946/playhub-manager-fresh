@@ -1,0 +1,158 @@
+name: Windows build and tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: stable
+          cache: true
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+      - name: Generate fresh Windows runner files
+        run: flutter create --platforms=windows --project-name playhub_manager .
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze
+      - name: Unit and widget tests
+        run: flutter test --reporter expanded
+      - name: Release build
+        run: flutter build windows --release
+      - name: Package installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          iscc installer/PlayHubManager.iss
+      - name: Verify installer
+        shell: pwsh
+        run: |
+          $f = Get-Item installer/output/PlayHubManager-Setup.exe
+          Write-Host "Installer: $($f.Length) bytes"
+          (Get-FileHash $f.FullName -Algorithm SHA256).Hash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlayHubManager-Windows-Installer
+          path: installer/output/PlayHubManager-Setup.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PlayHubManager-Windows-Release
+          path: build/windows/x64/runner/Release
+      # Real screenshots from the running program (best effort: never fails the build).
+      # Drives the actual installed app with SendKeys: setup form -> dashboard ->
+      # products -> settings gate -> relaunch -> login -> dashboard again.
+      - name: Install, launch and screenshot (best effort)
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path screenshots | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms
+          Add-Type -AssemblyName System.Drawing
+          function Shot([string]$name) {
+            try {
+              $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $bmp = New-Object System.Drawing.Bitmap($b.Width, $b.Height)
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+              $bmp.Save("$PWD\screenshots\$name", [System.Drawing.Imaging.ImageFormat]::Png)
+              $g.Dispose(); $bmp.Dispose()
+              Write-Host "screenshot saved: $name"
+            } catch { Write-Host "screenshot FAILED ($name): $_" }
+          }
+          function Keys([string]$s) {
+            try { [System.Windows.Forms.SendKeys]::SendWait($s); Start-Sleep -Milliseconds 400 } catch { Write-Host "SendKeys FAILED ($s): $_" }
+          }
+          $setup = "$PWD\installer\output\PlayHubManager-Setup.exe"
+          if (-not (Test-Path $setup)) { Write-Host 'NO SETUP EXE - skipping screenshots'; exit 0 }
+          Write-Host 'Silent install...'
+          try { Start-Process -FilePath $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait } catch { Write-Host "Install FAILED: $_"; exit 0 }
+          $exe = 'C:\Program Files\PlayHub Manager\playhub_manager.exe'
+          Write-Host "Installed exe exists: $(Test-Path $exe)"
+          Write-Host "Desktop icon exists: $(Test-Path "$env:PUBLIC\Desktop\PlayHub Manager.lnk")"
+          if (-not (Test-Path $exe)) { Write-Host 'INSTALL FAILED - exe not found'; exit 0 }
+          $shell = New-Object -ComObject WScript.Shell
+          # Launch 1: first run -> Admin setup screen.
+          $proc = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 12
+          try { $shell.AppActivate($proc.Id) | Out-Null } catch {}
+          Shot '01-admin-setup.png'
+          # Setup form field order: admin password, confirm, partition count (prefilled 4), base price, submit button.
+          Keys '{TAB}'
+          Keys 'AdminPass123'
+          Keys '{TAB}'
+          Keys 'AdminPass123'
+          Keys '{TAB}'
+          Keys '{TAB}'
+          Keys '60'
+          Keys '{TAB}'
+          Keys '{ENTER}'
+          Start-Sleep -Seconds 8
+          Shot '02-dashboard.png'
+          # Best effort: Products screen (first Tab stop in the AppBar, admin role).
+          Keys '{TAB}'
+          Keys '{ENTER}'
+          Start-Sleep -Seconds 4
+          Shot '03-products.png'
+          # Best effort: back to dashboard, then Settings via the admin-password gate.
+          Keys '{TAB}'
+          Keys '{ENTER}'
+          Start-Sleep -Seconds 2
+          Keys '{TAB}'
+          Keys '{TAB}'
+          Keys '{ENTER}'
+          Start-Sleep -Seconds 2
+          Keys '{TAB}'
+          Keys 'AdminPass123'
+          Keys '{TAB}'
+          Keys '{TAB}'
+          Keys '{ENTER}'
+          Start-Sleep -Seconds 4
+          Shot '04-settings.png'
+          try { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } catch {}
+          Start-Sleep -Seconds 2
+          # Launch 2: relaunch -> login screen (proves the admin users row works after restart).
+          $proc2 = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 10
+          try { $shell.AppActivate($proc2.Id) | Out-Null } catch {}
+          Shot '05-login.png'
+          # Login form field order: username, password, login button.
+          Keys '{TAB}'
+          Keys 'admin'
+          Keys '{TAB}'
+          Keys 'AdminPass123'
+          Keys '{TAB}'
+          Keys '{ENTER}'
+          Start-Sleep -Seconds 6
+          Shot '06-dashboard-after-login.png'
+          try { Stop-Process -Id $proc2.Id -Force -ErrorAction SilentlyContinue } catch {}
+          Get-ChildItem screenshots | Select-Object Name, Length | Format-Table | Out-String | Write-Host
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: PlayHubManager-Screenshots
+          path: screenshots/
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.0-fresh
+          name: PlayHub Manager Fresh v0.1.0
+          prerelease: true
+          files: installer/output/PlayHubManager-Setup.exe
+          body: |
+            Fresh clean-room rebuild of PlayHub Manager (Flutter, Windows, SQLite).
+            Installer is UNSIGNED — Windows SmartScreen will warn on first run; choose "Run anyway".
+            Installs to C:\Program Files\PlayHub Manager with a desktop icon.
+            Known gaps remain (see README): partition detail is a bottom sheet, no bill split/items list,
+            no remove-item, Fixed/VIP not enforced, money is double, no diagnostics viewer, migration is a stub.

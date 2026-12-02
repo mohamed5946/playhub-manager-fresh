@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>PlayHub Manager — مخطط تدفق البيانات DFD | الإصدار 1.2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#050914; --bg2:#0B1430; --card:#0D1836; --card2:#101E42;
+    --line:#1E3565; --line2:#2A4A8A;
+    --cyan:#00D4FF; --blue:#2E7CF6; --cyan-dim:#0E3A4D;
+    --text:#EAF2FF; --muted:#9DB4D8; --faint:#6E87B0;
+    --green:#2EE6A8; --amber:#FFB340; --pink:#FF5C8A;
+    --entity:#13234D; --process:#0A2A44; --store:#122B22;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:radial-gradient(1100px 500px at 85% -80px, #12306B55, transparent 60%),radial-gradient(900px 480px at 8% 320px, #00D4FF14, transparent 55%),var(--bg);color:var(--text);font-family:'Cairo',Tahoma,'Segoe UI',sans-serif;line-height:1.75;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 18px 64px}
+  /* header */
+  .hero{border:1px solid var(--line);border-radius:20px;background:linear-gradient(160deg,#0D1B3E,#081026 70%);padding:30px 28px 24px;position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;inset-inline-start:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,#00D4FF30,transparent 65%)}
+  .hero h1{margin:0 0 4px;font-size:clamp(26px,4.4vw,40px);font-weight:900;line-height:1.35}
+  .hero h1 .en{font-family:'IBM Plex Mono',monospace;font-size:.62em;color:var(--cyan);letter-spacing:.5px}
+  .hero p.sub{margin:6px 0 0;color:var(--muted);font-size:16px;max-width:820px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;position:relative}
+  .chip{border:1px solid var(--line2);background:#0A1734CC;border-radius:999px;padding:5px 14px;font-size:13.5px;font-weight:700;color:#C9DCFF}
+  .chip b{color:var(--cyan)}
+  .chip .mono{font-family:'IBM Plex Mono',monospace;font-size:12.5px}
+  /* nav */
+  .toc{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+  .toc a{color:#C9DCFF;text-decoration:none;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 16px;font-weight:700;font-size:14.5px;min-height:40px;display:inline-flex;align-items:center}
+  .toc a:hover{border-color:var(--cyan);color:#fff}
+  .toc a .n{color:var(--cyan);font-family:'IBM Plex Mono',monospace;margin-inline-end:7px}
+  /* sections */
+  section.diagram{background:linear-gradient(180deg,var(--card),#0A142E);border:1px solid var(--line);border-radius:20px;padding:26px 24px 22px;margin-top:26px}
+  section.diagram>h2{margin:0;font-size:clamp(20px,3vw,26px);font-weight:900;line-height:1.5}
+  section.diagram>h2 .lvl{font-family:'IBM Plex Mono',monospace;color:var(--cyan);font-size:.72em;background:var(--cyan-dim);border:1px solid #155E75;border-radius:8px;padding:2px 10px;margin-inline-end:8px;vertical-align:middle}
+  section.diagram>p.desc{margin:8px 0 18px;color:var(--muted);font-size:15px;max-width:900px}
+  .svgbox{background:#060D20;border:1px solid var(--line);border-radius:14px;padding:10px 6px;overflow:hidden}
+  .svgbox svg{width:100%;height:auto;display:block}
+  /* svg shared */
+  svg text{font-family:'Cairo',Tahoma,sans-serif}
+  .ent{fill:var(--entity);stroke:#3D63B8;stroke-width:1.6}
+  .proc{fill:var(--process);stroke:var(--cyan);stroke-width:1.8}
+  .procB{fill:#0E2140;stroke:var(--blue);stroke-width:1.8}
+  .store{fill:var(--store);stroke:var(--green);stroke-width:1.6}
+  .dec{fill:#2A1E08;stroke:var(--amber);stroke-width:1.8}
+  .term{fill:#1B1030;stroke:#9B7BFF;stroke-width:1.8}
+  .tTitle{fill:#fff;font-weight:800}
+  .tSub{fill:#B9CFF5;font-weight:600}
+  .tStore{fill:#C9F5E2;font-weight:700}
+  .flow{stroke:#7FB2FF;stroke-width:1.7;fill:none}
+  .flowBack{stroke:#3EC6E0;stroke-width:1.7;fill:none;stroke-dasharray:6 4}
+  .flowLbl{fill:#D8E8FF;font-size:12.5px;font-weight:700}
+  .flowLblBg{fill:#060D20;opacity:.88}
+  /* tables */
+  h3.tbl{margin:22px 0 10px;font-size:17px;font-weight:800}
+  h3.tbl span{color:var(--cyan)}
+  .ftable{width:100%;border-collapse:collapse;font-size:14px;background:#08122B;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .ftable th{background:#12234D;color:#fff;text-align:right;padding:9px 12px;font-weight:800;border-bottom:2px solid var(--line2)}
+  .ftable td{padding:8px 12px;border-bottom:1px solid #16264C;color:#DCE9FF;vertical-align:top}
+  .ftable tr:last-child td{border-bottom:none}
+  .ftable td.num{font-family:'IBM Plex Mono',monospace;color:var(--cyan);font-weight:700;white-space:nowrap;width:44px}
+  .ftable td.route{white-space:nowrap;font-weight:700;color:#fff}
+  .money{color:var(--green);font-weight:800}
+  /* legend */
+  .legend{background:linear-gradient(180deg,var(--card),#0A142E);border:1px solid var(--line);border-radius:20px;padding:24px;margin-top:26px}
+  .legend h2{margin:0 0 6px;font-size:22px;font-weight:900}
+  .legend p{margin:0 0 16px;color:var(--muted);font-size:14.5px}
+  .legGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+  .legItem{border:1px solid var(--line);border-radius:14px;background:#08122B;padding:14px 16px;display:flex;gap:14px;align-items:flex-start}
+  .legItem svg{flex:0 0 auto;margin-top:4px}
+  .legItem b{display:block;font-size:15.5px}
+  .legItem span{color:var(--muted);font-size:13.5px;line-height:1.65;display:block}
+  /* notes */
+  .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:26px}
+  .note{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:18px}
+  .note h3{margin:0 0 6px;font-size:16.5px;font-weight:800;color:#fff}
+  .note h3 i{font-style:normal;color:var(--cyan)}
+  .note p{margin:0;color:var(--muted);font-size:14px}
+  footer{margin-top:30px;color:var(--faint);font-size:13px;text-align:center;line-height:1.9}
+  footer .mono{font-family:'IBM Plex Mono',monospace}
+  @media (max-width:640px){
+    .wrap{padding:16px 10px 44px}
+    section.diagram,.legend{padding:18px 12px}
+    .ftable{font-size:12.5px}
+    .ftable td.route{white-space:normal}
+    .ftable th,.ftable td{padding:7px 8px}
+  }
+  @media print{
+    body{background:#fff;color:#111}
+    .wrap{max-width:none;padding:0}
+    .toc{display:none}
+    .hero,section.diagram,.legend,.note{background:#fff!important;border-color:#B9C4D6;break-inside:avoid}
+    .hero h1,.legend h2,section.diagram>h2,.note h3{color:#0B1430}
+    .hero p.sub,section.diagram>p.desc,.legend p,.note p,.legItem span{color:#3D4A63}
+    .chip{background:#EEF3FB;color:#0B1430;border-color:#B9C4D6}
+    .svgbox{background:#fff;border-color:#B9C4D6}
+    .ftable{background:#fff;border-color:#B9C4D6}
+    .ftable th{background:#0B1430}
+    .ftable td{color:#1B2740;border-color:#D5DCEA}
+    .ftable td.route{color:#0B1430}
+    .legItem{background:#fff;border-color:#B9C4D6}
+    .legItem b{color:#0B1430}
+    footer{color:#5A6A86}
+    svg .tTitle{fill:#0B1430} svg .tSub{fill:#33456B} svg .tStore{fill:#0C5B3E}
+    svg .ent{fill:#E4EBF9} svg .proc{fill:#DFF4FC} svg .procB{fill:#E2EBFD} svg .store{fill:#DFF5EA} svg .dec{fill:#FDF0D5} svg .term{fill:#ECE4FD}
+    svg .flowLbl{fill:#12305F} svg .flowLblBg{fill:#fff}
+    svg .flow{stroke:#2E5FA3} svg .flowBack{stroke:#0E7C96}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== Header ===== -->
+  <header class="hero">
+    <h1>مخطط تدفق البيانات <span class="en">DFD — Data Flow Diagram</span><br>نظام PlayHub Manager</h1>
+    <p class="sub">رسم هندسي يوضح كيف تتحرك البيانات داخل البرنامج: مَن يدخل البيانات، وأين تُعالج، وأين تُحفظ. يشمل مخطط السياق (المستوى 0)، والمخطط التفصيلي (المستوى 1)، بالإضافة إلى مخططين منفصلين لتدفق تسجيل الدخول وتدفق إعدادات الأدمن في الإصدار 1.2 — المنتجات والأسعار، وإضافة Station / Partition جديد. تنبيه للتعريف: الـ <b>Partition هي غرفة الـ PlayStation نفسها — كل Partition = غرفة واحدة + جهاز PlayStation واحد</b>، فعدد الـ Partitions هو نفسه عدد الأجهزة (4 Partitions = 4 غرف = 4 أجهزة) — وكل البيانات محفوظة محليًا على نفس الجهاز.</p>
+    <div class="chips">
+      <span class="chip">الإصدار <b>1.2</b></span>
+      <span class="chip">قاعدة البيانات <b class="mono">SQLite</b> محلية بالكامل</span>
+      <span class="chip">العملة <b>الجنيه المصري (ج.م)</b></span>
+      <span class="chip">المنصة <b>Windows Desktop</b></span>
+      <span class="chip">البداية <b>4 Partitions = 4 أجهزة — قابلة للزيادة من الإعدادات</b></span>
+      <span class="chip">الواجهة <b>عربية RTL</b></span>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="أقسام الصفحة">
+    <a href="#legend"><span class="n">◆</span> دليل الرموز</a>
+    <a href="#level0"><span class="n">0</span> مخطط السياق — المستوى 0</a>
+    <a href="#level1"><span class="n">1</span> المخطط التفصيلي — المستوى 1</a>
+    <a href="#login"><span class="n">2</span> تدفق تسجيل الدخول</a>
+    <a href="#admin"><span class="n">3</span> تدفق إعدادات الأدمن — منتجات وPartitions</a>
+  </nav>
+
+  <!-- ===== Legend ===== -->
+  <div class="legend" id="legend">
+    <h2>دليل الرموز — كيف تقرأ المخطط؟</h2>
+    <p>أربعة رموز فقط تُستخدم في كل المخططات التالية (أسلوب Gane &amp; Sarson الشائع في رسم الـ DFD). السهم المتقطع يعني تدفقًا راجعًا (نتيجة أو رد)، والسهم المتصل يعني بيانات داخلة للمعالجة.</p>
+    <div class="legGrid">
+      <div class="legItem">
+        <svg width="64" height="44" viewBox="0 0 64 44" aria-hidden="true"><rect x="2" y="4" width="60" height="36" rx="4" class="ent"/><text x="32" y="27" text-anchor="middle" font-size="11" class="tTitle">كيان</text></svg>
+        <div><b>كيان خارجي — مستطيل</b><span>شخص أو جهة خارج النظام تتبادل معه البيانات: الأدمن، الموظف، العميل.</span></div>
+      </div>
+      <div class="legItem">
+        <svg width="64" height="44" viewBox="0 0 64 44" aria-hidden="true"><rect x="4" y="4" width="56" height="36" rx="17" class="proc"/><text x="32" y="27" text-anchor="middle" font-size="11" class="tTitle">عملية</text></svg>
+        <div><b>عملية — مستطيل مستدير الزوايا</b><span>خطوة معالجة داخل النظام تحوّل البيانات الداخلة إلى مخرجات، ومرقّمة مثل 1.0 و 2.0.</span></div>
+      </div>
+      <div class="legItem">
+        <svg width="64" height="44" viewBox="0 0 64 44" aria-hidden="true"><path d="M6 6 H62 M6 6 V38 M6 22 H62" stroke="#2EE6A8" stroke-width="1.8" fill="none"/><rect x="6" y="6" width="56" height="32" fill="#122B22" opacity=".55"/><text x="36" y="33" text-anchor="middle" font-size="11" class="tStore">D1</text></svg>
+        <div><b>مخزن بيانات — مستطيل مفتوح</b><span>جدول داخل قاعدة SQLite المحلية تُحفظ فيه البيانات، ومرقّم D1 إلى D5.</span></div>
+      </div>
+      <div class="legItem">
+        <svg width="64" height="44" viewBox="0 0 64 44" aria-hidden="true"><defs><marker id="legArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7FB2FF"/></marker></defs><path d="M4 22 H54" class="flow" marker-end="url(#legArr)"/><text x="32" y="14" text-anchor="middle" font-size="10.5" class="flowLbl">بيانات</text></svg>
+        <div><b>تدفق بيانات — سهم مُسمّى</b><span>اتجاه حركة البيانات، والتسمية فوق السهم توضح محتوى البيانات المنقولة بالضبط.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Level 0 ===== -->
+  <section class="diagram" id="level0">
+    <h2><span class="lvl">LEVEL 0</span>مخطط السياق — الصورة الكاملة للنظام</h2>
+    <p class="desc">النظام كله هنا عملية واحدة (0.0). الأدمن على اليمين يضبط المنتجات والأسعار ويعرّف الـ Stations / Partitions — كل Partition هو غرفة فيها جهاز PlayStation واحد، وعدد الـ Partitions التي يحددها في البداية هو عدد الأجهزة التي يبدأ بها الشغل، ويقدر يضيف Partition جديد (= جهاز جديد) في أي وقت — والموظف يشغّل الجلسات والبيع، والعميل يطلب ويدفع ويستلم فاتورته — وكل شيء يُقرأ ويُكتب في قاعدة SQLite المحلية أسفل المخطط، بدون أي اتصال بخادم خارجي.</p>
+    <div class="svgbox">
+    <svg viewBox="0 0 1040 560" role="img" aria-label="مخطط سياق المستوى صفر لنظام PlayHub Manager">
+      <defs>
+        <marker id="a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7FB2FF"/></marker>
+        <marker id="a0b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3EC6E0"/></marker>
+      </defs>
+
+      <!-- entities -->
+      <rect x="800" y="52" width="200" height="76" rx="6" class="ent"/>
+      <text x="900" y="84" text-anchor="middle" font-size="17" class="tTitle">الأدمن / المالك</text>
+      <text x="900" y="108" text-anchor="middle" font-size="12.5" class="tSub">Admin — صلاحيات كاملة</text>
+
+      <rect x="800" y="392" width="200" height="76" rx="6" class="ent"/>
+      <text x="900" y="424" text-anchor="middle" font-size="17" class="tTitle">الموظف (الكاشير)</text>
+      <text x="900" y="448" text-anchor="middle" font-size="12.5" class="tSub">Employee — تشغيل يومي</text>
+
+      <rect x="40" y="232" width="200" height="76" rx="6" class="ent"/>
+      <text x="140" y="264" text-anchor="middle" font-size="17" class="tTitle">العميل</text>
+      <text x="140" y="288" text-anchor="middle" font-size="12.5" class="tSub">Customer — لاعب / مشتري</text>
+
+      <!-- central process -->
+      <rect x="400" y="205" width="240" height="130" rx="60" class="proc"/>
+      <text x="520" y="248" text-anchor="middle" font-size="15" fill="#00D4FF" font-weight="700">0.0</text>
+      <text x="520" y="276" text-anchor="middle" font-size="19" class="tTitle">نظام PlayHub Manager</text>
+      <text x="520" y="302" text-anchor="middle" font-size="12.5" class="tSub">إدارة محل PlayStation والجلسات والبيع</text>
+
+      <!-- data store -->
+      <g>
+        <path d="M400 452 H640 M400 452 V508 M400 480 H640" stroke="#2EE6A8" stroke-width="1.8" fill="none"/>
+        <rect x="400" y="452" width="240" height="56" fill="#122B22" opacity=".5"/>
+        <text x="520" y="476" text-anchor="middle" font-size="15" class="tStore">قاعدة البيانات المحلية</text>
+        <text x="520" y="497" text-anchor="middle" font-size="12.5" class="tStore">SQLite — على نفس الجهاز</text>
+      </g>
+
+      <!-- Admin flows -->
+      <path d="M800 78 C720 84 668 130 622 196" class="flow" marker-end="url(#a0)"/>
+      <rect x="618" y="98" width="276" height="24" rx="5" class="flowLblBg"/><text x="756" y="115" text-anchor="middle" class="flowLbl">المنتجات والأسعار + الـ Stations / Partitions</text>
+      <path d="M614 210 C690 168 730 168 796 140" class="flowBack" marker-end="url(#a0b)"/>
+      <rect x="636" y="150" width="180" height="24" rx="5" class="flowLblBg"/><text x="726" y="167" text-anchor="middle" class="flowLbl">التقارير وتحليلات الأعمال</text>
+
+      <!-- Employee flows -->
+      <path d="M800 420 C724 414 672 372 626 342" class="flow" marker-end="url(#a0)"/>
+      <rect x="640" y="382" width="228" height="24" rx="5" class="flowLblBg"/><text x="754" y="399" text-anchor="middle" class="flowLbl">بيانات الدخول + أوامر الجلسات والبيع</text>
+      <path d="M618 330 C694 356 736 356 798 388" class="flowBack" marker-end="url(#a0b)"/>
+      <rect x="640" y="330" width="196" height="24" rx="5" class="flowLblBg"/><text x="738" y="347" text-anchor="middle" class="flowLbl">حالة الأجهزة والفواتير الجاهزة</text>
+
+      <!-- Customer flows -->
+      <path d="M240 258 H392" class="flow" marker-end="url(#a0)"/>
+      <rect x="222" y="222" width="190" height="24" rx="5" class="flowLblBg"/><text x="317" y="239" text-anchor="middle" class="flowLbl">طلب جلسة / شراء + الدفع (ج.م)</text>
+      <path d="M392 292 H248" class="flowBack" marker-end="url(#a0b)"/>
+      <rect x="216" y="298" width="200" height="24" rx="5" class="flowLblBg"/><text x="316" y="315" text-anchor="middle" class="flowLbl">الفاتورة + شاشة عرض العميل</text>
+
+      <!-- DB flows -->
+      <path d="M492 335 V444" class="flow" marker-end="url(#a0)"/>
+      <path d="M548 444 V343" class="flowBack" marker-end="url(#a0b)"/>
+      <rect x="392" y="376" width="256" height="24" rx="5" class="flowLblBg"/><text x="520" y="393" text-anchor="middle" class="flowLbl">كتابة وقراءة: مستخدمون، جلسات، فواتير، خزنة</text>
+    </svg>
+    </div>
+
+    <h3 class="tbl">جدول التدفقات — <span>المستوى 0</span></h3>
+    <table class="ftable">
+      <thead><tr><th>#</th><th>من</th><th>إلى</th><th>البيانات المتدفقة</th></tr></thead>
+      <tbody>
+        <tr><td class="num">0-1</td><td class="route">الأدمن ← النظام</td><td>النظام</td><td>أسماء المنتجات وتصنيفاتها وأسعارها (<span class="money">ج.م</span>)، سعر ساعة PS4 الأساسي للفردي (<span class="money">ج.م / ساعة</span>)، <b>تعريف الـ Stations / Partitions: عدد الـ Partitions الابتدائي عند بدء الشغل (= عدد الأجهزة، لأن كل Partition غرفة فيها جهاز واحد) + إضافة / تعديل / تعطيل Partition جديد في أي وقت، ولكل Partition: رقم الغرفة واسمها ونوع جهازها (PS4 / PS5…) وسعره</b>، إعدادات المحل، حسابات الموظفين وكلمات المرور الافتراضية</td></tr>
+        <tr><td class="num">0-2</td><td class="route">النظام ← الأدمن</td><td>الأدمن</td><td>تقارير الإيرادات والمصروفات (<span class="money">ج.م</span>)، معدل الإشغال، تحليلات الأعمال ونقطة التعادل، سجل التدقيق</td></tr>
+        <tr><td class="num">0-3</td><td class="route">الموظف ← النظام</td><td>النظام</td><td>اسم المستخدم وكلمة المرور، بدء / إيقاف / تمديد الجلسات، إضافة منتجات للفاتورة، فتح وإغلاق الوردية، المصروفات المسموحة</td></tr>
+        <tr><td class="num">0-4</td><td class="route">النظام ← الموظف</td><td>الموظف</td><td>حالة كل Station / Partition لحظيًا (كل غرفة وجهازها في بطاقة واحدة)، عداد الجلسة والمبلغ المستحق (<span class="money">ج.م</span>)، قائمة المنتجات الجاهزة للبيع، الفواتير</td></tr>
+        <tr><td class="num">0-5</td><td class="route">العميل ← النظام</td><td>النظام</td><td>طلب بدء جلسة أو شراء منتج، مبلغ الدفع نقدًا أو إلكترونيًا (<span class="money">ج.م</span>)، بيانات ملف العميل الاختيارية</td></tr>
+        <tr><td class="num">0-6</td><td class="route">النظام ← العميل</td><td>العميل</td><td>الفاتورة النهائية بالمبلغ الإجمالي (<span class="money">ج.م</span>)، شاشة عرض العميل: الجهاز والمدة والمبلغ الحالي</td></tr>
+        <tr><td class="num">0-7</td><td class="route">النظام ⇄ قاعدة البيانات</td><td>SQLite المحلية</td><td>قراءة وكتابة كل بيانات التشغيل محليًا: المستخدمون، الـ Stations / Partitions والجلسات، المنتجات والأسعار، الفواتير، الخزنة والورديات — بدون إنترنت</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ===== Level 1 ===== -->
+  <section class="diagram" id="level1">
+    <h2><span class="lvl">LEVEL 1</span>المخطط التفصيلي — ست عمليات وخمسة مخازن</h2>
+    <p class="desc">تفكيك العملية 0.0 إلى ست عمليات مرقّمة. لاحظ أن العملية 3.0 (المنتجات والتسعير والـ Partitions) لا يصل إليها إلا الأدمن بكلمة مرور خاصة — هو وحده من يعرّف كل Station / Partition (غرفة + جهازها) ويضيف Partition جديدًا، والموظف يقرأ منها فقط ما يلزم للبيع والتشغيل. وكل عملية تتعامل مع مخزنها داخل نفس قاعدة SQLite.</p>
+    <div class="svgbox">
+    <svg viewBox="0 0 1120 800" role="img" aria-label="مخطط تدفق البيانات التفصيلي المستوى الأول">
+      <defs>
+        <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7FB2FF"/></marker>
+        <marker id="a1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3EC6E0"/></marker>
+      </defs>
+
+      <!-- entities -->
+      <rect x="920" y="86" width="168" height="64" rx="6" class="ent"/>
+      <text x="1004" y="112" text-anchor="middle" font-size="15.5" class="tTitle">الأدمن / المالك</text>
+      <text x="1004" y="134" text-anchor="middle" font-size="11.5" class="tSub">Admin</text>
+
+      <rect x="920" y="330" width="168" height="64" rx="6" class="ent"/>
+      <text x="1004" y="356" text-anchor="middle" font-size="15.5" class="tTitle">الموظف (الكاشير)</text>
+      <text x="1004" y="378" text-anchor="middle" font-size="11.5" class="tSub">Employee</text>
+
+      <rect x="32" y="470" width="168" height="64" rx="6" class="ent"/>
+      <text x="116" y="496" text-anchor="middle" font-size="15.5" class="tTitle">العميل</text>
+      <text x="116" y="518" text-anchor="middle" font-size="11.5" class="tSub">Customer</text>
+
+      <!-- processes row 1 (RTL: 1.0 right) -->
+      <rect x="600" y="70" width="230" height="96" rx="42" class="proc"/>
+      <text x="715" y="100" text-anchor="middle" font-size="13.5" fill="#00D4FF" font-weight="700">1.0</text>
+      <text x="715" y="126" text-anchor="middle" font-size="16" class="tTitle">تسجيل الدخول وإدارة المستخدمين</text>
+      <text x="715" y="148" text-anchor="middle" font-size="11.5" class="tSub">أسماء مستخدمين + تغيير إجباري أول مرة</text>
+
+      <rect x="330" y="70" width="230" height="96" rx="42" class="proc"/>
+      <text x="445" y="100" text-anchor="middle" font-size="13.5" fill="#00D4FF" font-weight="700">2.0</text>
+      <text x="445" y="126" text-anchor="middle" font-size="16" class="tTitle">إدارة الـ Partitions والجلسات</text>
+      <text x="445" y="148" text-anchor="middle" font-size="11.5" class="tSub">بدء / إيقاف / تمديد + عداد تلقائي</text>
+
+      <rect x="60" y="70" width="230" height="96" rx="42" class="procB"/>
+      <text x="175" y="100" text-anchor="middle" font-size="13.5" fill="#7FB2FF" font-weight="700">3.0 — للأدمن فقط</text>
+      <text x="175" y="126" text-anchor="middle" font-size="16" class="tTitle">المنتجات والتسعير والـ Partitions</text>
+      <text x="175" y="148" text-anchor="middle" font-size="11.5" class="tSub">كل Partition = غرفة + جهاز واحد</text>
+
+      <!-- processes row 2 -->
+      <rect x="600" y="430" width="230" height="96" rx="42" class="proc"/>
+      <text x="715" y="460" text-anchor="middle" font-size="13.5" fill="#00D4FF" font-weight="700">4.0</text>
+      <text x="715" y="486" text-anchor="middle" font-size="16" class="tTitle">الدفع وإصدار الفواتير</text>
+      <text x="715" y="508" text-anchor="middle" font-size="11.5" class="tSub">جلسة + منتجات = فاتورة واحدة</text>
+
+      <rect x="330" y="430" width="230" height="96" rx="42" class="proc"/>
+      <text x="445" y="460" text-anchor="middle" font-size="13.5" fill="#00D4FF" font-weight="700">5.0</text>
+      <text x="445" y="486" text-anchor="middle" font-size="16" class="tTitle">الخزنة والورديات</text>
+      <text x="445" y="508" text-anchor="middle" font-size="11.5" class="tSub">فتح / إغلاق وردية + فرق الخزنة</text>
+
+      <rect x="60" y="430" width="230" height="96" rx="42" class="proc"/>
+      <text x="175" y="460" text-anchor="middle" font-size="13.5" fill="#00D4FF" font-weight="700">6.0</text>
+      <text x="175" y="486" text-anchor="middle" font-size="16" class="tTitle">التقارير وتحليلات الأعمال</text>
+      <text x="175" y="508" text-anchor="middle" font-size="11.5" class="tSub">إيرادات، إشغال، نقطة تعادل</text>
+
+      <!-- stores -->
+      <g><path d="M600 268 H830 M600 268 V312 M600 290 H830" stroke="#2EE6A8" stroke-width="1.6" fill="none"/><rect x="600" y="268" width="230" height="44" fill="#122B22" opacity=".5"/>
+      <text x="715" y="296" text-anchor="middle" font-size="13.5" class="tStore">D1 — المستخدمون وكلمات المرور</text></g>
+      <g><path d="M330 268 H560 M330 268 V312 M330 290 H560" stroke="#2EE6A8" stroke-width="1.6" fill="none"/><rect x="330" y="268" width="230" height="44" fill="#122B22" opacity=".5"/>
+      <text x="445" y="296" text-anchor="middle" font-size="13.5" class="tStore">D2 — الـ Stations / Partitions والجلسات</text></g>
+      <g><path d="M60 268 H290 M60 268 V312 M60 290 H290" stroke="#2EE6A8" stroke-width="1.6" fill="none"/><rect x="60" y="268" width="230" height="44" fill="#122B22" opacity=".5"/>
+      <text x="175" y="296" text-anchor="middle" font-size="13.5" class="tStore">D3 — المنتجات والأسعار</text></g>
+      <g><path d="M600 628 H830 M600 628 V672 M600 650 H830" stroke="#2EE6A8" stroke-width="1.6" fill="none"/><rect x="600" y="628" width="230" height="44" fill="#122B22" opacity=".5"/>
+      <text x="715" y="656" text-anchor="middle" font-size="13.5" class="tStore">D4 — الفواتير والمدفوعات</text></g>
+      <g><path d="M330 628 H560 M330 628 V672 M330 650 H560" stroke="#2EE6A8" stroke-width="1.6" fill="none"/><rect x="330" y="628" width="230" height="44" fill="#122B22" opacity=".5"/>
+      <text x="445" y="656" text-anchor="middle" font-size="13.5" class="tStore">D5 — الخزنة والورديات</text></g>
+
+      <!-- external flows -->
+      <path d="M920 108 H838" class="flow" marker-end="url(#a1)"/>
+      <rect x="806" y="76" width="150" height="22" rx="5" class="flowLblBg"/><text x="881" y="92" text-anchor="middle" class="flowLbl" font-size="11.5">إنشاء حسابات الموظفين</text>
+
+      <path d="M918 138 C880 200 860 260 838 300" class="flowBack" marker-end="url(#a1b)"/>
+      <rect x="812" y="196" width="140" height="22" rx="5" class="flowLblBg"/><text x="882" y="212" text-anchor="middle" class="flowLbl" font-size="11.5">تقارير 6.0 عبر D4/D5</text>
+
+      <path d="M298 118 C420 30 700 22 906 92" class="flow" marker-end="url(#a1)"/>
+      <rect x="428" y="8" width="310" height="22" rx="5" class="flowLblBg"/><text x="583" y="24" text-anchor="middle" class="flowLbl" font-size="11.5">كلمة مرور الأدمن + منتجات وأسعار + Stations / Partitions</text>
+
+      <path d="M920 352 H838" class="flow" marker-end="url(#a1)"/>
+      <rect x="788" y="318" width="170" height="22" rx="5" class="flowLblBg"/><text x="873" y="334" text-anchor="middle" class="flowLbl" font-size="11.5">اسم المستخدم + كلمة المرور</text>
+
+      <path d="M600 356 C520 330 480 260 462 176" class="flow" marker-end="url(#a1)"/>
+      <rect x="428" y="238" width="150" height="22" rx="5" class="flowLblBg"/><text x="503" y="254" text-anchor="middle" class="flowLbl" font-size="11.5">موظف مُتحقق منه</text>
+
+      <path d="M920 380 C880 420 860 440 838 462" class="flow" marker-end="url(#a1)"/>
+      <rect x="806" y="404" width="150" height="22" rx="5" class="flowLblBg"/><text x="881" y="420" text-anchor="middle" class="flowLbl" font-size="11.5">إنهاء جلسة + بيع منتجات</text>
+
+      <path d="M200 494 H292" class="flowBack" marker-end="url(#a1b)"/>
+      <rect x="176" y="458" width="150" height="22" rx="5" class="flowLblBg" transform="translate(28,0)"/><text x="279" y="474" text-anchor="middle" class="flowLbl" font-size="11.5">الفاتورة (ج.م)</text>
+      <path d="M560 500 H592" class="flow" marker-end="url(#a1)"/>
+      <path d="M292 500 C380 540 460 540 552 508" class="flow" marker-end="url(#a1)"/>
+      <rect x="330" y="540" width="190" height="22" rx="5" class="flowLblBg"/><text x="425" y="556" text-anchor="middle" class="flowLbl" font-size="11.5">دفع العميل يمر عبر 4.0 إلى الخزنة</text>
+
+      <!-- process to process -->
+      <path d="M445 166 V258" class="flow" marker-end="url(#a1)"/>
+      <path d="M330 118 H298" class="flowBack" marker-end="url(#a1b)"/>
+      <rect x="238" y="86" width="120" height="22" rx="5" class="flowLblBg"/><text x="298" y="102" text-anchor="middle" class="flowLbl" font-size="11.5">سعر الساعة (ج.م)</text>
+      <path d="M290 478 H322" class="flowBack" marker-end="url(#a1b)"/>
+      <rect x="196" y="540" width="220" height="22" rx="5" class="flowLblBg" transform="translate(-84,58)"/><text x="224" y="614" text-anchor="middle" class="flowLbl" font-size="11.5">قائمة المنتجات والأسعار للبيع</text>
+      <path d="M175 312 V420" class="flowBack" marker-end="url(#a1b)"/>
+      <path d="M445 380 C445 360 445 340 445 322" class="flow" marker-end="url(#a1)"/>
+      <path d="M715 526 V618" class="flow" marker-end="url(#a1)"/>
+      <path d="M445 526 V618" class="flow" marker-end="url(#a1)"/>
+      <path d="M600 478 H568" class="flow" marker-end="url(#a1)"/>
+      <rect x="520" y="440" width="130" height="22" rx="5" class="flowLblBg"/><text x="585" y="456" text-anchor="middle" class="flowLbl" font-size="11.5">مقبوضات (ج.م)</text>
+      <path d="M175 526 C175 580 240 640 322 648" class="flowBack" marker-end="url(#a1b)"/>
+      <path d="M290 640 C420 700 560 706 690 680" class="flowBack" marker-end="url(#a1b)"/>
+      <rect x="392" y="700" width="330" height="22" rx="5" class="flowLblBg"/><text x="557" y="716" text-anchor="middle" class="flowLbl" font-size="11.5">6.0 تقرأ من D4 و D5 لإنتاج التقارير والتحليلات</text>
+      <path d="M715 166 V258" class="flow" marker-end="url(#a1)"/>
+      <path d="M175 166 V258" class="flow" marker-end="url(#a1)"/>
+
+      <!-- employee to sessions -->
+      <path d="M920 368 C800 300 640 220 570 140" class="flowBack" stroke-dasharray="3 5" opacity=".55" marker-end="url(#a1b)"/>
+      <rect x="700" y="238" width="180" height="22" rx="5" class="flowLblBg"/><text x="790" y="254" text-anchor="middle" class="flowLbl" font-size="11.5">أوامر الجلسات (بعد الدخول)</text>
+    </svg>
+    </div>
+
+    <h3 class="tbl">جدول التدفقات — <span>المستوى 1</span></h3>
+    <table class="ftable">
+      <thead><tr><th>#</th><th>من ← إلى</th><th>البيانات المتدفقة</th></tr></thead>
+      <tbody>
+        <tr><td class="num">1-1</td><td class="route">الأدمن ← 1.0</td><td>إنشاء حساب موظف: اسم المستخدم (محمد / إبراهيم / مصطفى…) + كلمة مرور افتراضية + الصلاحية</td></tr>
+        <tr><td class="num">1-2</td><td class="route">الموظف ← 1.0</td><td>اسم المستخدم وكلمة المرور عند كل دخول؛ وكلمة المرور الجديدة (مرتين) عند التغيير الإجباري أول مرة</td></tr>
+        <tr><td class="num">1-3</td><td class="route">1.0 ⇄ D1</td><td>حفظ وقراءة حسابات المستخدمين وكلمات المرور وحالة «أول دخول» — كلها محلية في SQLite</td></tr>
+        <tr><td class="num">1-4</td><td class="route">1.0 ← 2.0</td><td>هوية الموظف المُتحقق منه وصلاحياته، لربط كل جلسة وفاتورة بالموظف المسؤول</td></tr>
+        <tr><td class="num">2-1</td><td class="route">الموظف ← 2.0</td><td>أوامر بدء / إيقاف مؤقت / تمديد / إنهاء الجلسة، واختيار نوع الجلسة (فردي، باقة، VIP…)</td></tr>
+        <tr><td class="num">2-2</td><td class="route">3.0 ← 2.0</td><td>سعر ساعة PS4 الحالي (<span class="money">ج.م / ساعة</span>) — يُنسخ داخل الجلسة كـ Snapshot حتى لا تتأثر الجلسات الجارية بتعديل السعر</td></tr>
+        <tr><td class="num">2-3</td><td class="route">2.0 ⇄ D2</td><td>حالة كل Station / Partition عرّفه الأدمن (مهما كان عددهم — كل واحد غرفة بجهازها)، بيانات الجلسات النشطة والمكتملة، الأوقات الفعلية (Timestamps) لاستعادة الجلسات بعد إعادة التشغيل</td></tr>
+        <tr><td class="num">2-4</td><td class="route">2.0 ← 4.0</td><td>جلسة منتهية: الجهاز، المدة بالدقائق، مبلغ اللعب المحسوب (<span class="money">ج.م</span>)</td></tr>
+        <tr><td class="num">3-1</td><td class="route">الأدمن ← 3.0</td><td>كلمة مرور الأدمن، ثم: اسم المنتج + التصنيف (مشروبات ساخنة / مشروبات ساقعة / مأكولات / سناكس) + سعر البيع (<span class="money">ج.م</span>)، وسعر الساعة الأساسي للفردي (<span class="money">ج.م</span>)</td></tr>
+        <tr><td class="num">3-2</td><td class="route">3.0 ⇄ D3</td><td>حفظ وقراءة كتالوج المنتجات والأسعار — المصدر الوحيد الذي يقرأ منه البيع، والموظف لا يعدّله</td></tr>
+        <tr><td class="num">3-3</td><td class="route">3.0 ← 4.0</td><td>قائمة المنتجات المتاحة بأسعارها الحالية، ليختار منها الموظف أثناء البيع فقط</td></tr>
+        <tr><td class="num">3-4</td><td class="route">الأدمن ← 3.0</td><td><b>إعداد الـ Stations / Partitions:</b> عند أول تشغيل يحدد الأدمن عدد الـ Partitions التي يبدأ بها الشغل (مثال: 4) فينشئ النظام 4 وحدات مرقّمة — كل وحدة غرفة + جهاز PlayStation واحد — وفي أي وقت بعد ذلك يقدر يضيف Partition جديدًا (= غرفة + جهاز جديد) أو يعدّل بياناته أو يعطّله، ببيانات: رقم / اسم الغرفة، نوع الجهاز وموديله (PS4 / PS5…)، وسعر ساعته إن اختلف عن الأساسي</td></tr>
+        <tr><td class="num">3-5</td><td class="route">3.0 ⇄ D2</td><td>حفظ وقراءة تعريفات الـ Stations / Partitions في D2 — العملية 2.0 تقرأ منها قائمة الغرف والأجهزة لعرضها في لوحة التحكم وتشغيل الجلسات عليها، والموظف لا يضيف ولا يحذف Partition</td></tr>
+        <tr><td class="num">4-1</td><td class="route">الموظف والعميل ← 4.0</td><td>اختيار المنتجات وكمياتها من القائمة، وطريقة الدفع (نقدي / إلكتروني / مختلط) والمبلغ المدفوع (<span class="money">ج.م</span>)</td></tr>
+        <tr><td class="num">4-2</td><td class="route">4.0 ⇄ D4</td><td>حفظ الفواتير المكتملة ومدفوعاتها — الفاتورة المكتملة لا تُحذف، وأي تعديل يُسجل في سجل التدقيق</td></tr>
+        <tr><td class="num">4-3</td><td class="route">4.0 ← العميل</td><td>الفاتورة النهائية: مبلغ الجلسة + المنتجات − الخصم = الإجمالي (<span class="money">ج.م</span>)، وتظهر أيضًا على شاشة عرض العميل</td></tr>
+        <tr><td class="num">4-4</td><td class="route">4.0 ← 5.0</td><td>مقبوضات كل فاتورة (<span class="money">ج.م</span>) تُرحّل تلقائيًا إلى وردية الموظف المفتوحة</td></tr>
+        <tr><td class="num">5-1</td><td class="route">الموظف ← 5.0</td><td>فتح وردية برصيد افتتاحي، تسجيل المصروفات المسموحة والسحب / الإيداع، إغلاق الوردية بالرصيد الفعلي (<span class="money">ج.م</span>)</td></tr>
+        <tr><td class="num">5-2</td><td class="route">5.0 ⇄ D5</td><td>حفظ الورديات وحركات الخزنة وحساب الرصيد المتوقع وفرق الخزنة عند الإغلاق</td></tr>
+        <tr><td class="num">6-1</td><td class="route">D4 + D5 ← 6.0</td><td>قراءة الفواتير والورديات والمصروفات لبناء التقارير اليومية / الأسبوعية / الشهرية وتحليلات الإشغال ونقطة التعادل</td></tr>
+        <tr><td class="num">6-2</td><td class="route">6.0 ← الأدمن</td><td>تقارير الإيرادات لكل جهاز ولكل فترة (<span class="money">ج.م</span>)، ساعات الذروة والركود، وتصدير CSV / PDF</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ===== Login Flow ===== -->
+  <section class="diagram" id="login">
+    <h2><span class="lvl">FLOW A</span>تدفق تسجيل الدخول — أول مرة وبعدها</h2>
+    <p class="desc">تسجيل الدخول مقصود يكون بسيطًا للموظفين، مش نظام حماية معقد: اسم مستخدم وكلمة مرور فقط. الأدمن ينشئ الحساب بكلمة مرور افتراضية، وأول ما الموظف يدخل بها يجبره النظام على تغييرها — يكتب الجديدة مرتين للتأكيد — وبعدها يدخل بكلمته الخاصة دائمًا. كل ذلك محفوظ في D1 محليًا.</p>
+    <div class="svgbox">
+    <svg viewBox="0 0 1040 600" role="img" aria-label="مخطط تدفق تسجيل الدخول وأول دخول">
+      <defs>
+        <marker id="aL" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7FB2FF"/></marker>
+        <marker id="aLb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3EC6E0"/></marker>
+      </defs>
+
+      <!-- start -->
+      <rect x="720" y="30" width="260" height="58" rx="29" class="term"/>
+      <text x="850" y="66" text-anchor="middle" font-size="15.5" class="tTitle">فتح شاشة تسجيل الدخول</text>
+
+      <!-- step 1 -->
+      <rect x="690" y="130" width="320" height="76" rx="12" class="procB"/>
+      <text x="850" y="160" text-anchor="middle" font-size="15.5" class="tTitle">إدخال اسم المستخدم وكلمة المرور</text>
+      <text x="850" y="184" text-anchor="middle" font-size="12" class="tSub">مثال: محمد / إبراهيم / مصطفى + كلمة مروره</text>
+
+      <!-- decision -->
+      <path d="M850 248 L950 306 L850 364 L750 306 Z" class="dec"/>
+      <text x="850" y="300" text-anchor="middle" font-size="14.5" class="tTitle">هل هذا أول دخول</text>
+      <text x="850" y="322" text-anchor="middle" font-size="14.5" class="tTitle">للموظف؟</text>
+
+      <!-- yes branch (right side goes down-left in RTL visual: place yes flow on left of decision? Keep yes to the west) -->
+      <rect x="380" y="262" width="300" height="88" rx="12" class="proc"/>
+      <text x="530" y="292" text-anchor="middle" font-size="15" class="tTitle">نعم — الدخول بكلمة المرور الافتراضية</text>
+      <text x="530" y="316" text-anchor="middle" font-size="12" class="tSub">التي أنشأها الأدمن عند إنشاء الحساب</text>
+      <text x="530" y="336" text-anchor="middle" font-size="12" class="tSub">النظام يتحقق منها من D1</text>
+
+      <rect x="380" y="400" width="300" height="96" rx="12" class="proc"/>
+      <text x="530" y="430" text-anchor="middle" font-size="15" class="tTitle">تغيير إجباري لكلمة المرور</text>
+      <text x="530" y="454" text-anchor="middle" font-size="12" class="tSub">يكتب كلمة مرور جديدة + يعيد كتابتها للتأكيد</text>
+      <text x="530" y="474" text-anchor="middle" font-size="12" class="tSub">لا يمكن تخطي هذه الشاشة</text>
+
+      <!-- D1 store -->
+      <g><path d="M60 400 H290 M60 400 V456 M60 428 H290" stroke="#2EE6A8" stroke-width="1.8" fill="none"/><rect x="60" y="400" width="230" height="56" fill="#122B22" opacity=".5"/>
+      <text x="175" y="424" text-anchor="middle" font-size="13.5" class="tStore">D1 — المستخدمون</text>
+      <text x="175" y="445" text-anchor="middle" font-size="11.5" class="tStore">حفظ الكلمة الجديدة محليًا</text></g>
+
+      <!-- no branch -->
+      <rect x="690" y="410" width="320" height="76" rx="12" class="procB"/>
+      <text x="850" y="440" text-anchor="middle" font-size="15.5" class="tTitle">لا — التحقق من كلمة المرور الخاصة</text>
+      <text x="850" y="464" text-anchor="middle" font-size="12" class="tSub">مقارنة مباشرة مع المحفوظ في D1</text>
+
+      <!-- success -->
+      <rect x="380" y="528" width="330" height="58" rx="29" class="term"/>
+      <text x="545" y="564" text-anchor="middle" font-size="15.5" class="tTitle">دخول ناجح ← لوحة التحكم والوردية</text>
+
+      <!-- error -->
+      <rect x="60" y="120" width="280" height="70" rx="12" fill="#2A0E18" stroke="#FF5C8A" stroke-width="1.6"/>
+      <text x="200" y="150" text-anchor="middle" font-size="14.5" class="tTitle">بيانات غير صحيحة</text>
+      <text x="200" y="172" text-anchor="middle" font-size="12" class="tSub">رسالة خطأ والبقاء في شاشة الدخول</text>
+
+      <!-- arrows -->
+      <path d="M850 88 V122" class="flow" marker-end="url(#aL)"/>
+      <path d="M850 206 V240" class="flow" marker-end="url(#aL)"/>
+      <path d="M750 306 H688" class="flow" marker-end="url(#aL)"/>
+      <rect x="676" y="272" width="52" height="22" rx="5" class="flowLblBg"/><text x="702" y="288" text-anchor="middle" class="flowLbl">نعم</text>
+      <path d="M530 350 V392" class="flow" marker-end="url(#aL)"/>
+      <path d="M380 442 H298" class="flow" marker-end="url(#aL)"/>
+      <rect x="292" y="404" width="96" height="22" rx="5" class="flowLblBg"/><text x="340" y="420" text-anchor="middle" class="flowLbl" font-size="11.5">حفظ في D1</text>
+      <path d="M530 496 C530 516 536 520 540 520" class="flow" marker-end="url(#aL)"/>
+      <path d="M850 364 V402" class="flow" marker-end="url(#aL)"/>
+      <rect x="856" y="372" width="44" height="22" rx="5" class="flowLblBg"/><text x="878" y="388" text-anchor="middle" class="flowLbl">لا</text>
+      <path d="M690 448 C620 448 560 500 552 520" class="flowBack" marker-end="url(#aLb)"/>
+      <path d="M690 168 C560 168 460 160 348 156" class="flowBack" stroke-dasharray="6 4" marker-end="url(#aLb)"/>
+      <rect x="440" y="138" width="180" height="22" rx="5" class="flowLblBg"/><text x="530" y="154" text-anchor="middle" class="flowLbl" font-size="11.5">كلمة مرور خاطئة ← إعادة المحاولة</text>
+      <path d="M175 400 C175 300 300 240 680 250" class="flowBack" stroke-dasharray="3 6" opacity=".5" marker-end="url(#aLb)"/>
+      <rect x="330" y="216" width="210" height="22" rx="5" class="flowLblBg"/><text x="435" y="232" text-anchor="middle" class="flowLbl" font-size="11.5">قراءة الحسابات والتحقق منها</text>
+    </svg>
+    </div>
+
+    <h3 class="tbl">جدول التدفقات — <span>تسجيل الدخول</span></h3>
+    <table class="ftable">
+      <thead><tr><th>#</th><th>الخطوة</th><th>البيانات وما يحدث</th></tr></thead>
+      <tbody>
+        <tr><td class="num">L-1</td><td class="route">الموظف ← شاشة الدخول</td><td>اسم المستخدم (مثل: محمد، إبراهيم، مصطفى) + كلمة المرور</td></tr>
+        <tr><td class="num">L-2</td><td class="route">شاشة الدخول ← D1</td><td>قراءة حساب الموظف من قاعدة SQLite المحلية والتحقق من كلمة المرور وحالة «أول دخول»</td></tr>
+        <tr><td class="num">L-3</td><td class="route">أول دخول — إجباري</td><td>الدخول بكلمة المرور الافتراضية التي أنشأها الأدمن، ثم شاشة تغيير إجبارية: كلمة مرور جديدة تُكتب مرتين للتأكيد، ولا يمكن المتابعة بدونها</td></tr>
+        <tr><td class="num">L-4</td><td class="route">شاشة التغيير ← D1</td><td>استبدال الكلمة الافتراضية بالجديدة وحفظها محليًا، وإلغاء حالة «أول دخول» نهائيًا</td></tr>
+        <tr><td class="num">L-5</td><td class="route">الدخول المعتاد</td><td>في كل مرة بعد ذلك: التحقق من الكلمة الخاصة بالموظف فقط، ثم فتح لوحة التحكم وربط الوردية والجلسات باسمه</td></tr>
+        <tr><td class="num">L-6</td><td class="route">فشل التحقق</td><td>رسالة «بيانات غير صحيحة» والبقاء في شاشة الدخول لإعادة المحاولة — بدون قفل معقد، لأن الدخول مصمم بسيطًا للموظفين</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ===== Admin Settings Flow ===== -->
+  <section class="diagram" id="admin">
+    <h2><span class="lvl">FLOW B</span>تدفق إعدادات الأدمن — المنتجات والأسعار والـ Partitions</h2>
+    <p class="desc">قواعد الإصدار 1.2 الأساسية: الأسعار لا يكتبها الموظف أبدًا، والـ Partitions لا يعرّفها إلا الأدمن. الأدمن وحده — بعد إدخال كلمة مرور الأدمن الخاصة بالإعدادات — يضيف كل صنف باسمه وتصنيفه وسعره، ويحدد سعر ساعة البلايستيشن، ويعرّف الـ Stations / Partitions: يحدد عددهم عند بدء الشغل (كل Partition = غرفة + جهاز PlayStation واحد، فالعدد هو نفسه عدد الأجهزة) ويضيف Partition جديدًا في أي وقت. بعد الحفظ تظهر الأصناف للموظف في البيع، وتظهر الغرف في لوحة التحكم جاهزة لتشغيل الجلسات.</p>
+    <div class="svgbox">
+    <svg viewBox="0 0 1040 770" role="img" aria-label="مخطط تدفق إعدادات الأدمن وإضافة المنتجات والأسعار والـ Partitions">
+      <defs>
+        <marker id="aA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7FB2FF"/></marker>
+        <marker id="aAb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3EC6E0"/></marker>
+      </defs>
+
+      <!-- admin entity -->
+      <rect x="790" y="34" width="210" height="72" rx="6" class="ent"/>
+      <text x="895" y="64" text-anchor="middle" font-size="16" class="tTitle">الأدمن / المالك</text>
+      <text x="895" y="88" text-anchor="middle" font-size="12" class="tSub">وحده يملك التسعير وتعريف الـ Partitions</text>
+
+      <!-- admin password -->
+      <rect x="430" y="30" width="300" height="80" rx="12" class="procB"/>
+      <text x="580" y="60" text-anchor="middle" font-size="15.5" class="tTitle">إدخال كلمة مرور الأدمن</text>
+      <text x="580" y="84" text-anchor="middle" font-size="12" class="tSub">تُنشأ عند أول تشغيل للبرنامج وتحمي الإعدادات</text>
+
+      <!-- denied -->
+      <rect x="60" y="30" width="280" height="80" rx="12" fill="#2A0E18" stroke="#FF5C8A" stroke-width="1.6"/>
+      <text x="200" y="60" text-anchor="middle" font-size="14.5" class="tTitle">كلمة مرور خاطئة ← رفض الدخول</text>
+      <text x="200" y="84" text-anchor="middle" font-size="12" class="tSub">الإعدادات تبقى مقفلة أمام الموظفين</text>
+
+      <!-- settings screen -->
+      <rect x="270" y="160" width="620" height="72" rx="12" class="proc"/>
+      <text x="580" y="190" text-anchor="middle" font-size="16.5" class="tTitle">شاشة الإعدادات — منظمة في ثلاثة أقسام</text>
+      <text x="580" y="214" text-anchor="middle" font-size="12" class="tSub">المنتجات والأسعار + سعر ساعة اللعب + الـ Stations / Partitions (الغرف والأجهزة)</text>
+
+      <!-- branch A: product -->
+      <rect x="700" y="290" width="320" height="164" rx="12" class="procB"/>
+      <text x="860" y="320" text-anchor="middle" font-size="15" class="tTitle">أ — إضافة / تعديل منتج</text>
+      <text x="860" y="348" text-anchor="middle" font-size="12" class="tSub">اسم المنتج: «شاي» — «بيبسي» — «إندومي»</text>
+      <text x="860" y="374" text-anchor="middle" font-size="12" class="tSub">التصنيف: ساخنة / ساقعة / مأكولات / سناكس</text>
+      <text x="860" y="400" text-anchor="middle" font-size="12" class="tSub">سعر البيع: <tspan fill="#2EE6A8" font-weight="800">بالجنيه المصري (ج.م)</tspan></text>
+      <text x="860" y="426" text-anchor="middle" font-size="11.5" class="tSub">التعديل والحذف من هنا فقط</text>
+
+      <!-- branch B: hourly price -->
+      <rect x="360" y="290" width="320" height="164" rx="12" class="procB"/>
+      <text x="520" y="320" text-anchor="middle" font-size="15" class="tTitle">ب — سعر ساعة PlayStation</text>
+      <text x="520" y="348" text-anchor="middle" font-size="12" class="tSub">السعر الأساسي للفردي: <tspan fill="#2EE6A8" font-weight="800">ج.م / ساعة</tspan></text>
+      <text x="520" y="374" text-anchor="middle" font-size="12" class="tSub">حساب الجلسة: المدة ÷ 60 × سعر الساعة</text>
+      <text x="520" y="400" text-anchor="middle" font-size="12" class="tSub">يمكن تحديد سعر خاص لكل Partition</text>
+      <text x="520" y="426" text-anchor="middle" font-size="11.5" class="tSub">السعر يُحفظ داخل الجلسة (Snapshot)</text>
+
+      <!-- branch C: partitions / stations -->
+      <rect x="20" y="290" width="320" height="164" rx="12" class="procB"/>
+      <text x="180" y="320" text-anchor="middle" font-size="15" class="tTitle">ج — الـ Stations / Partitions</text>
+      <text x="180" y="348" text-anchor="middle" font-size="12" class="tSub">كل Partition = غرفة + جهاز PlayStation واحد</text>
+      <text x="180" y="374" text-anchor="middle" font-size="12" class="tSub">أول تشغيل: الأدمن يحدد عدد الـ Partitions للبداية</text>
+      <text x="180" y="400" text-anchor="middle" font-size="12" class="tSub">مثال: 4 Partitions = 4 غرف = 4 أجهزة PS4</text>
+      <text x="180" y="426" text-anchor="middle" font-size="11.5" class="tSub">«إضافة Partition جديد» = غرفة + جهاز جديد، في أي وقت</text>
+
+      <!-- stores -->
+      <g><path d="M530 514 H1020 M530 514 V562 M530 538 H1020" stroke="#2EE6A8" stroke-width="1.8" fill="none"/><rect x="530" y="514" width="490" height="48" fill="#122B22" opacity=".5"/>
+      <text x="775" y="544" text-anchor="middle" font-size="13.5" class="tStore">D3 — المنتجات والأسعار في SQLite المحلية</text></g>
+      <g><path d="M20 514 H510 M20 514 V562 M20 538 H510" stroke="#2EE6A8" stroke-width="1.8" fill="none"/><rect x="20" y="514" width="490" height="48" fill="#122B22" opacity=".5"/>
+      <text x="265" y="544" text-anchor="middle" font-size="13.5" class="tStore">D2 — الـ Stations / Partitions في SQLite المحلية</text></g>
+
+      <!-- employee sell -->
+      <rect x="560" y="612" width="460" height="84" rx="12" class="proc"/>
+      <text x="790" y="642" text-anchor="middle" font-size="15" class="tTitle">الموظف في شاشة البيع</text>
+      <text x="790" y="666" text-anchor="middle" font-size="12" class="tSub">يرى الأصناف والأسعار جاهزة — يختار ويبيع فقط، لا يعدّل سعرًا</text>
+
+      <!-- employee dashboard -->
+      <rect x="20" y="612" width="460" height="84" rx="12" class="proc"/>
+      <text x="250" y="642" text-anchor="middle" font-size="15" class="tTitle">الموظف في لوحة التحكم</text>
+      <text x="250" y="666" text-anchor="middle" font-size="12" class="tSub">يرى كل Partition كغرفة بجهازها ويشغّل الجلسات عليها — لا يضيف Partition</text>
+
+      <!-- arrows -->
+      <path d="M790 70 H738" class="flow" marker-end="url(#aA)"/>
+      <rect x="716" y="36" width="96" height="22" rx="5" class="flowLblBg"/><text x="764" y="52" text-anchor="middle" class="flowLbl" font-size="11.5">فتح الإعدادات</text>
+      <path d="M430 70 H348" class="flowBack" stroke-dasharray="6 4" marker-end="url(#aAb)"/>
+      <path d="M580 110 V152" class="flow" marker-end="url(#aA)"/>
+      <rect x="588" y="118" width="120" height="22" rx="5" class="flowLblBg"/><text x="648" y="134" text-anchor="middle" class="flowLbl" font-size="11.5">كلمة صحيحة ← فتح</text>
+      <path d="M760 232 C800 252 830 262 852 282" class="flow" marker-end="url(#aA)"/>
+      <path d="M580 232 V282" class="flow" marker-end="url(#aA)"/>
+      <path d="M400 232 C340 252 260 262 196 282" class="flow" marker-end="url(#aA)"/>
+      <path d="M860 454 V506" class="flow" marker-end="url(#aA)"/>
+      <path d="M520 454 C520 480 560 500 640 508" class="flow" marker-end="url(#aA)"/>
+      <path d="M180 454 V506" class="flow" marker-end="url(#aA)"/>
+      <rect x="468" y="462" width="150" height="22" rx="5" class="flowLblBg"/><text x="543" y="478" text-anchor="middle" class="flowLbl" font-size="11.5">حفظ فوري محليًا</text>
+      <path d="M790 562 V604" class="flowBack" marker-end="url(#aAb)"/>
+      <rect x="800" y="572" width="130" height="22" rx="5" class="flowLblBg"/><text x="865" y="588" text-anchor="middle" class="flowLbl" font-size="11.5">قراءة للبيع فقط</text>
+      <path d="M265 562 V604" class="flowBack" marker-end="url(#aAb)"/>
+      <rect x="276" y="572" width="170" height="22" rx="5" class="flowLblBg"/><text x="361" y="588" text-anchor="middle" class="flowLbl" font-size="11.5">قراءة لتشغيل الجلسات فقط</text>
+
+      <!-- note bottom -->
+      <text x="520" y="730" text-anchor="middle" font-size="13" fill="#9DB4D8" font-weight="700">النتيجة: أي منتج أو سعر أو Partition جديد يدخله الأدمن هنا يظهر فورًا عند الموظف — في البيع والفواتير ولوحة التحكم — بدون ما يقدر يغيّر تعريفه.</text>
+    </svg>
+    </div>
+
+    <h3 class="tbl">جدول التدفقات — <span>إعدادات الأدمن</span></h3>
+    <table class="ftable">
+      <thead><tr><th>#</th><th>الخطوة</th><th>البيانات وما يحدث</th></tr></thead>
+      <tbody>
+        <tr><td class="num">S-1</td><td class="route">الأدمن ← بوابة الإعدادات</td><td>كلمة مرور الأدمن الخاصة — تُنشأ عند أول تشغيل، ومنفصلة تمامًا عن كلمات مرور دخول الموظفين</td></tr>
+        <tr><td class="num">S-2</td><td class="route">بوابة الإعدادات ← شاشة الإعدادات</td><td>عند صحة الكلمة تُفتح شاشة إعدادات منظمة بثلاثة أقسام: المنتجات والأسعار، سعر ساعة اللعب، والـ Stations / Partitions. عند الخطأ يُرفض الدخول وتبقى الإعدادات مقفلة</td></tr>
+        <tr><td class="num">S-3</td><td class="route">الأدمن ← قسم المنتجات</td><td>لكل صنف: اسم المنتج + التصنيف (مشروبات ساخنة / مشروبات ساقعة / مأكولات / سناكس) + سعر البيع (<span class="money">ج.م</span>) — مع إمكانية التعديل والحذف لاحقًا</td></tr>
+        <tr><td class="num">S-4</td><td class="route">الأدمن ← قسم سعر الساعة</td><td>سعر ساعة PS4 الأساسي للعب الفردي (<span class="money">ج.م / ساعة</span>) — أساس حساب الجلسات: المدة بالدقائق ÷ 60 × سعر الساعة — مع إمكانية سعر خاص لكل Partition</td></tr>
+        <tr><td class="num">S-5</td><td class="route">شاشة الإعدادات ← D3 + D2</td><td>حفظ فوري: المنتجات والأسعار في D3، وتعريفات الـ Partitions في D2 — كلها داخل SQLite المحلية على نفس الجهاز، لا يوجد أي خادم أو إنترنت في المنتصف</td></tr>
+        <tr><td class="num">S-6</td><td class="route">D3 ← شاشة بيع الموظف</td><td>قراءة فقط: الموظف يرى الأصناف مصنفة وبأسعارها، يختار الصنف والكمية فتُضاف للفاتورة بنفس سعر الأدمن — لا توجد أي وسيلة لتعديل السعر من حسابه</td></tr>
+        <tr><td class="num">S-7</td><td class="route">أثر تعديل السعر</td><td>أي تعديل من الأدمن يسري على العمليات الجديدة فقط؛ الفواتير والجلسات السابقة تحتفظ بسعرها المحفوظ (Snapshot) ولا تتغير</td></tr>
+        <tr><td class="num">S-8</td><td class="route">الأدمن ← قسم الـ Partitions (أول تشغيل)</td><td><b>تعريف ثابت: الـ Partition هي غرفة الـ PlayStation — كل Partition = غرفة واحدة + جهاز PlayStation واحد (Station / Partition وحدة واحدة بنفس المعنى).</b> عند أول تشغيل يحدد الأدمن عدد الـ Partitions التي يبدأ بها الشغل — مثال: 4 — فينشئ النظام 4 وحدات مرقّمة تلقائيًا (Partition 1 إلى 4)، لكل واحدة: رقم / اسم الغرفة، نوع الجهاز وموديله (PS4 عند البداية)، وحالتها «متاح». عدد الـ Partitions المُدخل هو نفسه عدد الأجهزة — لا يوجد عدد منفصل للأجهزة وعدد منفصل للغرف</td></tr>
+        <tr><td class="num">S-9</td><td class="route">الأدمن ← قسم الـ Partitions (في أي وقت)</td><td>زر «إضافة Partition جديد»: يضيف غرفة جديدة بجهاز PlayStation جديد برقم تالٍ تلقائيًا، مع إدخال نوع الجهاز وموديله وسعره إن اختلف — ويقدر الأدمن يعدّل بيانات أي Partition أو يعطّله (Disabled / صيانة) دون حذف سجل جلساته وفواتيره السابقة. الموظف لا يضيف ولا يحذف Partition من حسابه أبدًا</td></tr>
+        <tr><td class="num">S-10</td><td class="route">D2 ← لوحة تحكم الموظف</td><td>قراءة وتشغيل فقط: كل Partition يظهر في لوحة التحكم وشاشة الأجهزة كبطاقة واحدة (الغرفة + جهازها + حالتها + جلستها الجارية)، والموظف يبدأ ويوقف الجلسات عليها — وعدد البطاقات المعروضة يساوي دائمًا عدد الـ Partitions المعرّفة من الأدمن</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ===== Notes ===== -->
+  <div class="notes">
+    <div class="note"><h3><i>◆</i> كل شيء محلي</h3><p>المخازن D1 إلى D5 ليست خوادم منفصلة — هي جداول داخل ملف SQLite واحد على جهاز المحل. لا حسابات سحابية، ولا إنترنت مطلوب للتشغيل، والنسخ الاحتياطي يتم بنسخ هذا الملف.</p></div>
+    <div class="note"><h3><i>◆</i> فصل الصلاحيات</h3><p>كلمتان مختلفتان لغرضين مختلفين: كلمة مرور الأدمن تفتح الإعدادات والتسعير وتعريف الـ Partitions فقط، وكلمة مرور الموظف تفتح التشغيل اليومي فقط. الموظف لا يصل إلى 3.0 بأي طريقة.</p></div>
+    <div class="note"><h3><i>◆</i> ما هو الـ Partition؟</h3><p>الـ Partition هو غرفة الـ PlayStation نفسها: كل Partition = غرفة واحدة + جهاز PlayStation واحد، وكلمة Station و Partition تعنيان نفس الوحدة في كل المخططات. لذلك عدد الـ Partitions هو نفسه عدد الأجهزة دائمًا — 4 Partitions تعني 4 غرف و4 أجهزة — وإضافة Partition جديد من إعدادات الأدمن تعني إضافة غرفة وجهاز جديد معًا.</p></div>
+    <div class="note"><h3><i>◆</i> لماذا هذا الشكل؟</h3><p>لأن السعر يُكتب مرة واحدة من الأدمن في D3، ثم تقرأه الجلسات (2.0) والفواتير (4.0) من نفس المصدر — فلا توجد أسعار مكررة ولا اختلاف بين شاشة وأخرى، وأي خطأ تسعير يُصلح من مكان واحد.</p></div>
+  </div>
+
+  <footer>
+    PlayHub Manager — وثيقة مخطط تدفق البيانات DFD — الإصدار 1.2 — ملحق لوثيقة المواصفات SRS v1.2 (المعتمدة كأساس للتصميم والتطوير)<br>
+    <span class="mono">Flutter + Dart · SQLite · Riverpod · Windows Desktop · Local-First</span> — جميع المبالغ بالجنيه المصري (ج.م / EGP)
+  </footer>
+
+</div>
+</body>
+</html>

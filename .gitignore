@@ -1,0 +1,15 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+*.iml
+.idea/
+.vscode/
+windows/flutter/ephemeral/
+*.log
+.DS_Store
+
+# Built installer output (rebuilt in CI)
+installer/output/
