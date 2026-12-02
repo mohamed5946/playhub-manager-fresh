@@ -5,7 +5,6 @@ import '../../data/database.dart';
 import '../../data/partition_repository.dart';
 import '../../data/auth_repository.dart';
 import '../../data/audit_repository.dart';
-import '../../data/diagnostics_repository.dart';
 import '../../data/backup_service.dart';
 import '../../data/setup_repository.dart';
 import '../products/products_screen.dart';
