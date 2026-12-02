@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/app_theme.dart';
+import 'core/gamepad_loader.dart';
+import 'core/glass.dart';
 import 'data/database.dart';
 import 'data/setup_repository.dart';
 import 'features/auth/auth_screen.dart';
@@ -19,8 +21,10 @@ class PlayHubApp extends StatelessWidget {
     title: 'PlayHub Manager', debugShowCheckedModeBanner: false,
     theme: AppTheme.dark(), locale: const Locale('ar'), supportedLocales: const [Locale('ar'),Locale('en')],
     localizationsDelegates: const [GlobalMaterialLocalizations.delegate,GlobalWidgetsLocalizations.delegate,GlobalCupertinoLocalizations.delegate],
+    // Flat black Apple background behind every screen (scaffolds are transparent).
+    builder: (context, child) => Stack(children: [const AppBackground(), Positioned.fill(child: child ?? const SizedBox.shrink())]),
     home: FutureBuilder<bool>(future: SetupRepository().isConfigured(),builder:(context,s){
-      if(!s.hasData) return const Scaffold(body:Center(child:CircularProgressIndicator()));
+      if(!s.hasData) return const SplashScreen();
       return s.data! ? const AuthScreen() : const SetupScreen();
     }),
   );
